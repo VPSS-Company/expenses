@@ -1,0 +1,157 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Family Ledger</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#14213d">
+<style>
+:root{--ink:#14213d;--bg:#eef1f6;--card:#fff;--mut:#5d6a85;--line:#d9dfeb;--need:#0b8f7a;--want:#e4572e;--gold:#f4a300;--sav:#5b4bd6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+header{background:var(--ink);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:1.15rem;letter-spacing:.2px}#st{font-size:.8rem;color:#c5cde0}
+main{max-width:760px;margin:0 auto;padding:16px}section{display:none}section.on{display:block}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;border:1px solid var(--line)}
+label{display:block;font-size:.85rem;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;border:0;border-radius:10px;padding:11px 16px;background:var(--ink);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}button.big{width:100%;margin-top:16px;background:var(--gold);color:var(--ink);font-weight:700;padding:14px}
+.seg{display:flex;gap:8px}.seg button{flex:1;background:#fff;color:var(--ink);border:2px solid var(--line)}
+.seg button.on.n{background:var(--need);border-color:var(--need);color:#fff}.seg button.on.w{background:var(--want);border-color:var(--want);color:#fff}
+.seg button.on.s{background:var(--sav);border-color:var(--sav);color:#fff}
+.seg.p button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{background:#fff;color:var(--ink);border:1px solid var(--line);padding:7px 11px;font-size:.88rem}.chips button.on{background:var(--ink);color:#fff}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:14px 4px;font-size:.85rem}nav button.on{color:var(--ink);font-weight:700;box-shadow:inset 0 3px var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600}td.a{text-align:right;white-space:nowrap;font-weight:600}
+.tag{font-size:.72rem;padding:2px 7px;border-radius:99px;color:#fff}.tag.Need{background:var(--need)}.tag.Want{background:var(--want)}.tag.Savings{background:var(--sav)}
+.x{background:none;color:var(--mut);padding:2px 8px}.sum{display:flex;justify-content:space-between;align-items:center;margin:10px 0;flex-wrap:wrap;gap:8px}
+.hero{font-size:2.4rem;font-weight:800;line-height:1.1}.mut{color:var(--mut);font-size:.9rem}.story{font-size:1.05rem;border-left:4px solid var(--gold);padding-left:12px;margin:12px 0}
+.bar{display:flex;height:22px;border-radius:11px;overflow:hidden;background:var(--line);margin:8px 0}.bar i{display:block}
+.cb{margin:9px 0}.cb div{display:flex;justify-content:space-between;font-size:.9rem}.cb b{display:block;height:9px;border-radius:5px;background:var(--ink);margin-top:3px}
+.hl{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hl div{background:var(--bg);border-radius:10px;padding:10px}.hl small{color:var(--mut);display:block}
+#ph{display:none}
+@media print{header,nav,.noprint,section:not(#statement){display:none!important}body{background:#fff;padding:0}.card{border:0;padding:0}#statement{display:block!important}#ph{display:block}}
+</style></head><body>
+<header><h1>Family Ledger</h1><span id="st" title="Tap to sync" style="cursor:pointer"></span></header>
+<main>
+<section id="add" class="on"><div class="card">
+<label>Amount (₹)</label><input id="amt" type="number" inputmode="decimal" placeholder="0">
+<div class="row"><div><label>Paid to</label><input id="to" placeholder="Shop, person, app" list="tos"></div><div><label>For what</label><input id="fw" placeholder="Vegetables, tickets…"></div></div>
+<datalist id="tos"></datalist>
+<div class="row"><div><label>When</label><input id="dt" type="date"></div><div><label>Paid by</label><select id="who"></select></div></div>
+<label>Need or want?</label><div class="seg" id="tp"><button class="n on" data-v="Need">Need</button><button class="w" data-v="Want">Want</button><button class="s" data-v="Savings">Savings</button></div>
+<label>Category</label><div class="chips" id="cats"></div>
+<label>Note (optional)</label><input id="nt">
+<button class="big" id="save">Save expense</button></div>
+<div class="card"><b>Latest</b><table id="recent"></table></div></section>
+
+<section id="statement"><div class="card noprint">
+<label>Search keywords (e.g. movie, dine, swiggy)</label><input id="q" placeholder="Search paid to, reason, note, category">
+<div class="row"><div><label>From</label><input id="f1" type="date"></div><div><label>To</label><input id="f2" type="date"></div></div>
+<div class="row"><div><label>Type</label><select id="ft"><option value="">All</option><option>Need</option><option>Want</option><option>Savings</option></select></div><div><label>Category</label><select id="fc"></select></div></div>
+<div class="sum" style="margin-top:14px"><button class="alt" id="clr">Clear filters</button><span><button id="csv">Download CSV</button> <button id="prn">Print</button></span></div></div>
+<div class="card"><div id="ph"><h2 style="margin:0">Family Ledger statement</h2><div id="pinfo" class="mut"></div></div>
+<div class="sum"><b id="cnt"></b><b id="tot" style="font-size:1.3rem"></b></div><div style="overflow-x:auto"><table id="stt"></table></div></div></section>
+
+<section id="glance"><div class="seg p noprint" id="per"><button data-v="week">Week</button><button class="on" data-v="month">Month</button><button data-v="year">Year</button></div><div id="gl" style="margin-top:14px"></div></section>
+
+</main>
+<nav><button data-t="add" class="on">Add</button><button data-t="statement">Statement</button><button data-t="glance">Glance</button></nav>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s),CATS=['Groceries','Milk +','Vegetables','Fruits','Lot','Dine-out','Movies & fun','Transport','Fuel','Bills','Insurance','Health','Shopping','Education','Party','Other'];
+const L=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},W=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const C=window.LEDGER_CONFIG||{};
+let fam=C.family;if(typeof fam==='string')fam=fam.split(',');
+fam=(Array.isArray(fam)?fam:[]).map(x=>String(x).trim()).filter(Boolean);if(!fam.length)fam=['Papa','Mummy','Kamlesh','Bharti','Vansh'];
+const cfg={url:String(C.url||'').trim(),tok:String(C.token||'').trim(),who:fam.join(',')};
+let items=L('fl_items',[]),type='Need',cat='Groceries',per='month';
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN'),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nd=d=>{d=String(d||'');const m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?`${m[3]}-${pad(m[2])}-${pad(m[1])}`:d.slice(0,10)};
+const members=()=>cfg.who.split(',').map(s=>s.trim()).filter(Boolean);
+const hdr=()=>({'Content-Type':'application/json',...(cfg.tok?{Authorization:'Bearer '+cfg.tok}:{})});
+const key=()=>cfg.url.replace(/\/$/,'').split('/').pop().replace(/s$/,'');
+function status(t){$('#st').textContent=t}
+async function sync(){
+ if(!cfg.url){status('Saved on this phone');return}
+ status('Syncing…');
+ try{
+  for(const it of items.filter(i=>i.pending)){
+   const {id,pending,...b}=it,r=await fetch(cfg.url,{method:'POST',headers:hdr(),body:JSON.stringify({[key()]:b})});
+   if(!r.ok)throw 0;const j=await r.json();it.id=(j[key()]||{}).id||it.id;delete it.pending}
+  const r=await fetch(cfg.url,{headers:hdr()});if(!r.ok)throw 0;
+  const j=await r.json(),arr=Object.values(j).find(Array.isArray)||[];
+  const keep=items.filter(i=>i.pending);
+  items=arr.map(x=>({...x,date:nd(x.date),amount:+x.amount||0})).concat(keep);
+  W('fl_items',items);status('Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))
+ }catch(e){status('Offline – will retry')}
+ W('fl_items',items);render()}
+function chips(){$('#cats').innerHTML=CATS.map(c=>`<button class="${c==cat?'on':''}" data-c="${c}">${c}</button>`).join('');
+ $('#fc').innerHTML='<option value="">All</option>'+CATS.map(c=>`<option>${c}</option>`).join('');
+ $('#who').innerHTML=members().map(m=>`<option>${esc(m)}</option>`).join('');
+ $('#tos').innerHTML=[...new Set(items.map(i=>i.paidTo))].filter(Boolean).map(p=>`<option value="${esc(p)}">`).join('')}
+$('#cats').onclick=e=>{if(e.target.dataset.c){cat=e.target.dataset.c;chips()}};
+$('#tp').onclick=e=>{if(e.target.dataset.v){type=e.target.dataset.v;[...$('#tp').children].forEach(b=>b.classList.toggle('on',b.dataset.v==type))}};
+$('#save').onclick=()=>{
+ const a=+$('#amt').value,to=$('#to').value.trim(),fw=$('#fw').value.trim();
+ if(!(a>0)||!to||!fw){alert('Please fill amount (above 0), paid to and for what.');return}
+ items.unshift({id:'L'+Date.now(),pending:true,date:$('#dt').value||ymd(new Date()),paidTo:to,forWhat:fw,amount:a,type,category:cat,who:$('#who').value,note:$('#nt').value.trim()});
+ W('fl_items',items);['#amt','#to','#fw','#nt'].forEach(s=>$(s).value='');dtTouched=false;todayFill();chips();render();sync()};
+const del=async id=>{if(!confirm('Delete this entry?'))return;const it=items.find(i=>i.id==id);
+ if(cfg.url&&!it.pending){try{await fetch(cfg.url+'/'+id,{method:'DELETE',headers:hdr()})}catch(e){alert('Could not delete while offline.');return}}
+ items=items.filter(i=>i.id!=id);W('fl_items',items);render()};
+const sorted=()=>[...items].sort((a,b)=>b.date.localeCompare(a.date));
+const rows=(l,x)=>l.map(i=>`<tr><td>${i.date.slice(5).split('-').reverse().join('/')}</td><td><b>${esc(i.paidTo)}</b><br><span class="mut">${esc(i.forWhat)} · ${esc(i.category)}${i.who?' · '+esc(i.who):''}${i.note?'<br>'+esc(i.note):''}</span></td><td><span class="tag ${i.type}">${i.type}</span></td><td class="a">${inr(i.amount)}</td>${x?`<td class="noprint"><button class="x" onclick="del('${i.id}')">✕</button></td>`:''}</tr>`).join('')||'<tr><td class="mut">Nothing here yet.</td></tr>';
+function filtered(){const q=$('#q').value.toLowerCase().split(/\s+/).filter(Boolean),a=$('#f1').value,b=$('#f2').value,t=$('#ft').value,c=$('#fc').value;
+ return sorted().filter(i=>{const h=[i.paidTo,i.forWhat,i.note,i.category,i.who].join(' ').toLowerCase();
+ return q.every(w=>h.includes(w))&&(!a||i.date>=a)&&(!b||i.date<=b)&&(!t||i.type==t)&&(!c||i.category==c)})}
+function csvDown(){const l=filtered(),h=['Date','Paid to','For what','Amount','Type','Category','Paid by','Note'];
+ const e=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const t=[h.map(e).join(',')].concat(l.map(i=>[i.date,i.paidTo,i.forWhat,i.amount,i.type,i.category,i.who,i.note].map(e).join(','))).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='statement-'+ymd(new Date())+'.csv';a.click()}
+$('#csv').onclick=csvDown;$('#prn').onclick=()=>window.print();
+$('#clr').onclick=()=>{['#q','#f1','#f2','#ft','#fc'].forEach(s=>$(s).value='');render()};
+['#q','#f1','#f2','#ft','#fc'].forEach(s=>$(s).addEventListener('input',render));
+function range(p,off=0){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate());let s,e;
+ if(p=='week'){s=new Date(d);s.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);e=new Date(s);e.setDate(s.getDate()+6)}
+ else if(p=='month'){s=new Date(d.getFullYear(),d.getMonth()+off,1);e=new Date(d.getFullYear(),d.getMonth()+off+1,0)}
+ else{s=new Date(d.getFullYear()+off,0,1);e=new Date(d.getFullYear()+off,11,31)}
+ return [ymd(s),ymd(e)]}
+const inR=(r)=>items.filter(i=>i.date>=r[0]&&i.date<=r[1]),sum=l=>l.reduce((a,i)=>a+i.amount,0);
+function by(l,f){const m={};l.forEach(i=>{const k=f(i)||'—';m[k]=(m[k]||0)+i.amount});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function glance(){
+ const r=range(per),all=inR(r),l=all.filter(i=>i.type!='Savings'),sv=sum(all)-sum(l),pl=inR(range(per,-1)).filter(i=>i.type!='Savings'),t=sum(l),pt=sum(pl),nm=per=='week'?'this week':per=='month'?'this month':'this year',last=per=='week'?'last week':per=='month'?'last month':'last year';
+ if(!all.length){$('#gl').innerHTML=`<div class="card"><b>No spends ${nm} yet.</b><p class="mut">Add an expense and your summary appears here.</p></div>`;return}
+ if(!l.length){$('#gl').innerHTML=`<div class="card"><b>Nothing spent ${nm}.</b><div class="hero" style="color:var(--sav)">${inr(sv)}</div><div class="mut">put away in savings</div></div>`;return}
+ const need=sum(l.filter(i=>i.type=='Need')),want=t-need,np=Math.round(need/t*100),cats=by(l,i=>i.category),pay=by(l,i=>i.paidTo),wh=by(l,i=>i.who),big=[...l].sort((a,b)=>b.amount-a.amount)[0];
+ const dow=by(l,i=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(i.date+'T00:00').getDay()])[0];
+ const days=per=='year'?new Date().getMonth()*30+new Date().getDate():(new Date()-new Date(r[0]+'T00:00'))/864e5+1,avg=t/Math.max(1,Math.min(days,per=='week'?7:per=='month'?31:365));
+ const dl=pt?Math.round((t-pt)/pt*100):null,dtxt=dl===null?'No data for '+last+' to compare.':(dl>0?`▲ ${dl}% more than ${last}`:dl<0?`▼ ${-dl}% less than ${last}`:`Same as ${last}`)+` (${inr(pt)})`;
+ const mood=np>=75?'Mostly essentials – well balanced.':np>=50?'A healthy split, but wants are creeping in.':'Wants outweigh needs. A good moment to pause and review.';
+ const sav=sv?` You also put ${inr(sv)} into savings.`:'';
+ $('#gl').innerHTML=`<div class="card"><div class="mut">Spent ${nm}</div><div class="hero">${inr(t)}</div><div class="mut">${dtxt}</div>
+ <p class="story">${np}% went on needs. ${esc(cats[0][0])} took the biggest share at ${inr(cats[0][1])}. ${mood}${sav}</p>
+ <div class="bar"><i style="width:${np}%;background:var(--need)"></i><i style="width:${100-np}%;background:var(--want)"></i></div>
+ <div class="sum mut"><span style="color:var(--need)">Needs ${inr(need)}</span><span style="color:var(--want)">Wants ${inr(want)}</span>${sv?`<span style="color:var(--sav)">Saved ${inr(sv)}</span>`:''}</div></div>
+ <div class="card"><b>Where it went</b>${cats.map(c=>`<div class="cb"><div><span>${esc(c[0])}</span><span>${inr(c[1])} · ${Math.round(c[1]/t*100)}%</span></div><b style="width:${c[1]/cats[0][1]*100}%"></b></div>`).join('')}</div>
+ <div class="card"><b>Highlights</b><div class="hl" style="margin-top:10px">
+ <div><small>Biggest single spend</small>${inr(big.amount)} – ${esc(big.forWhat)}</div><div><small>Most paid to</small>${esc(pay[0][0])} (${inr(pay[0][1])})</div>
+ <div><small>Daily average</small>${inr(avg)}</div><div><small>Priciest weekday</small>${dow?dow[0]:'—'}</div>
+ <div><small>Entries</small>${l.length}</div><div><small>Who spent most</small>${esc(wh[0][0])} (${inr(wh[0][1])})</div></div></div>`}
+$('#per').onclick=e=>{if(e.target.dataset.v){per=e.target.dataset.v;[...$('#per').children].forEach(b=>b.classList.toggle('on',b.dataset.v==per));glance()}};
+function render(){
+ $('#recent').innerHTML=rows(sorted().slice(0,6),true);
+ const l=filtered();$('#stt').innerHTML='<tr><th>Date</th><th>Details</th><th>Type</th><th style="text-align:right">Amount</th></tr>'+rows(l,true);
+ $('#cnt').textContent=l.length+' entries';$('#tot').textContent=inr(sum(l));
+ const f=[$('#q').value&&'keywords: '+$('#q').value,$('#f1').value&&'from '+$('#f1').value,$('#f2').value&&'to '+$('#f2').value,$('#ft').value,$('#fc').value].filter(Boolean);
+ $('#pinfo').textContent='Printed '+new Date().toLocaleDateString('en-IN')+(f.length?' · Filters: '+f.join(', '):' · All entries');glance();chips()}
+document.querySelector('nav').onclick=e=>{const t=e.target.dataset.t;if(!t)return;
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
+ document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==t));scrollTo(0,0)};
+$('#st').onclick=sync;
+let dtTouched=false;const todayFill=()=>{if(!dtTouched)$('#dt').value=ymd(new Date())};
+$('#dt').addEventListener('input',()=>dtTouched=true);
+document.addEventListener('visibilitychange',todayFill);addEventListener('focus',todayFill);setInterval(todayFill,60000);todayFill();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();sync();
+</script></body></html>
